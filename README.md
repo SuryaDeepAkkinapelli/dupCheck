@@ -6,7 +6,6 @@ dupCheck is a web application that helps users find duplicate content. Users sub
 
 ## Basic Features
 
-- User registration and login
 - Home page or dashboard
 - Add, view, update and delete records
 - Responsive design for mobile and desktop
@@ -16,7 +15,7 @@ dupCheck is a web application that helps users find duplicate content. Users sub
 | Part | Role | Status |
 |---|---|---|
 | Frontend | User interface | Available |
-| Backend | APIs, business logic and authentication | Coming soon |
+| Backend | APIs, business logic | Coming soon |
 | Database | Data storage | Coming soon |
 
 ## Tech Stack
