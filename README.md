@@ -1,60 +1,90 @@
 # dupCheck
 
-dupCheck is a web application that helps users find duplicate content. Users submit their data, and the app compares it with existing records and flags possible matches, reducing repeated work and keeping records clean.
-
-> **Status:** The project has a frontend and a backend. Only the frontend is in this repository right now. The backend will be added soon.
+dupCheck is a web application that stops duplicate email subscriptions. It uses a Bloom Filter to quickly screen each email, and confirms possible matches in the database.
 
 ## Basic Features
 
-- Home page or dashboard
-- Add, view, update and delete records
-- Responsive design for mobile and desktop
-
-## Architecture
-
-| Part | Role | Status |
-|---|---|---|
-| Frontend | User interface | Available |
-| Backend | APIs, business logic | Coming soon |
-| Database | Data storage | Coming soon |
+- Subscribe with an email address, without creating duplicates
+- Check whether an email is already on the list
+- Import a mailing list from a CSV file
+- Dashboard with subscriber and Bloom Filter statistics
+- Benchmark comparing a Bloom Filter with a JavaScript Set
+- "How it works" page showing how an email maps to bits
 
 ## Tech Stack
 
-- **Frontend:** _ React_
-- **Backend:** _Node.js with Express_
-- **Database:** _MongoDB_
+- **Frontend:** React, Vite, Recharts
+- **Backend:** Node.js, Express
+- **Database:** MongoDB
+
+## Project Structure
+
+```
+dupCheck/
+├── frontend/   # React user interface
+├── backend/    # Express API, Bloom Filter and tests
+└── docs/       # Benchmark results
+```
 
 ## Getting Started
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) and npm
+- Node.js 20.19+ or 22.12+
+- A MongoDB database (local or MongoDB Atlas)
 - Git
 
-### Frontend Setup
+### Clone the Repository
 
 ```bash
 git clone https://github.com/SuryaDeepAkkinapelli/dupCheck.git
 cd dupCheck
+```
+
+### Backend Setup
+
+Create a file named `.env` inside the `backend` folder:
+
+```
+MONGODB_URI=your_mongodb_connection_string
+PORT=3000
+```
+
+Include a database name in the connection string, for example `.../dupcheck`.
+
+Then run:
+
+```bash
+cd backend
+npm install
+npm start
+```
+
+### Frontend Setup
+
+Open a second terminal in the `dupCheck` folder:
+
+```bash
+cd frontend
 npm install
 npm run dev
 ```
 
-Then open the local URL shown in the terminal.
+Open the address shown in the terminal, usually http://localhost:5173.
 
-### Backend Setup
+### Run Tests
 
-Setup steps will be added when the backend is pushed.
+```bash
+cd backend
+npm test
+```
 
-## Project Status
+## CSV Import Format
 
-- [x] Frontend pushed
-- [ ] Backend pushed
-- [ ] Database setup
-- [ ] Frontend and backend integration
+The file needs a header column named `email`, with a maximum size of 2 MB and 20,000 rows.
 
 ## Team
 
-- _Dahipalle Krishna_
-- _Sainath Reddy Kesireddy_
-- _Suryadeep Akkinapelli_
+- Dahipalle Krishna
+- Sainath Reddy Kesireddy
+- Suryadeep Akkinapelli
