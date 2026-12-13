@@ -9,7 +9,7 @@ try {
   if (error.code !== 'ENOENT') throw error; // no .env: use real environment variables
 }
 
-const { MONGODB_URI, PORT = 3000, BLOOM_BITS = 10, BLOOM_FPR = 0.01 } = process.env;
+const { MONGODB_URI, PORT = 3000, BLOOM_BITS = 10, BLOOM_FPR = 0.25 } = process.env;
 if (!MONGODB_URI) {
   console.error('MONGODB_URI is not set. Copy .env.example to .env and fill it in.');
   process.exit(1);
