@@ -1,0 +1,39 @@
+{
+  "config": {
+    "datasetSize": 10000,
+    "unseenLookups": 10000,
+    "falsePositiveRate": 0.01
+  },
+  "trials": 5,
+  "warmupTrials": 2,
+  "summaryStatistic": "median",
+  "bloom": {
+    "bitSize": 95851,
+    "hashCount": 7,
+    "byteCount": 11982
+  },
+  "timingsMs": {
+    "setInsert": 1.074200000000019,
+    "bloomInsert": 23.78679999999997,
+    "setLookupPresent": 0.7153000000000134,
+    "bloomLookupPresent": 19.97189999999995,
+    "setLookupUnseen": 0.7771000000000186,
+    "bloomLookupUnseen": 17.82060000000007
+  },
+  "falsePositives": 116,
+  "observedFalsePositiveRate": 0.0116,
+  "memory": {
+    "bloomBytes": 11982,
+    "exactPayloadBytes": 230000,
+    "bloomSmallerThanPayloadByPercent": 94.79043478260868,
+    "note": "Payload is the UTF-8 bytes of the strings only. A real Set uses more, and a Bloom Filter cannot return the values.",
+    "approxSetHeapBytes": 762720,
+    "setHeapMethod": "Median heapUsed increase over 5 separate processes with forced GC, including the strings. Approximate and engine-dependent."
+  },
+  "environment": {
+    "date": "2026-12-12T14:24:20.405Z",
+    "node": "v22.14.0",
+    "platform": "win32 x64",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-1255U"
+  }
+}
