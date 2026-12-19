@@ -27,5 +27,9 @@ export const api = {
     return request('/entries/bulk', { method: 'POST', body: form });
   },
   reset: () => post('/reset', { confirm: true }),
+  findFalsePositive: () => post('/entries/find-false-positive', {}),
+  seedDemo: (count = 100) => post('/entries/seed', { count }),
   benchmark: (config) => post('/benchmark/run', config),
+  benchmarkSweep: (config) => post('/benchmark/sweep', config),
+  benchmarkScale: (config) => post('/benchmark/scale', config),
 };

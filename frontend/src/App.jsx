@@ -9,7 +9,7 @@ import About from './pages/About.jsx';
 const Benchmark = lazy(() => import('./pages/Benchmark.jsx'));
 
 const PAGES = {
-  subscribe: ['Subscribe', Subscribe, 'Join the newsletter.'],
+  subscribe: ['Subscribe', Subscribe, 'Zero-waste signup gatekeeper: screen emails in RAM before touching the database.'],
   overview: ['Dashboard', Overview, 'Your subscribers and the live Bloom Filter that screens new subscriptions.'],
   check: ['Find subscriber', Checker, 'See whether an email is already on the list.'],
   import: ['Import list', BulkImport, 'Move an existing mailing list in from a CSV file, without duplicates.'],
@@ -18,7 +18,7 @@ const PAGES = {
 };
 
 const currentPage = () => {
-  const name = window.location.hash.slice(2);
+  const name = window.location.hash.slice(2).split('?')[0];
   return Object.hasOwn(PAGES, name) ? name : 'subscribe';
 };
 

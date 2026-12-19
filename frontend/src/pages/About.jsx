@@ -10,12 +10,27 @@ const TOPICS = [
   ['What happens when it fills up?', 'When the false-positive chance passes 1%, the array doubles and is refilled from the database.'],
 ];
 
+function initialEmail() {
+  const query = window.location.hash.split('?')[1] ?? '';
+  return new URLSearchParams(query).get('email') || 'asha@example.com';
+}
+
 export default function About() {
-  const [email, setEmail] = useState('asha@example.com');
+  const [email, setEmail] = useState(initialEmail);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const query = window.location.hash.split('?')[1] ?? '';
+      const param = new URLSearchParams(query).get('email');
+      if (param) setEmail(param);
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
 
   useEffect(() => {
     let current = true;
