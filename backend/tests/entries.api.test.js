@@ -140,3 +140,31 @@ test('benchmark endpoint returns results and rejects large runs', async (t) => {
   assert.equal(ok.body.trials, 5);
   assert.equal((await api.post('/benchmark/run', { datasetSize: 5000000 })).status, 400);
 });
+
+test('seed endpoint adds demo emails and rejects invalid counts', async (t) => {
+  const api = await start(t);
+  const bad = await api.post('/entries/seed', { count: 5000 });
+  assert.equal(bad.status, 400);
+  const seeded = await api.post('/entries/seed', { count: 25 });
+  assert.equal(seeded.status, 200);
+  assert.equal(seeded.body.added, 25);
+  const stats = await api.get('/stats');
+  assert.equal(stats.body.recordCount, 25);
+});
+
+test('find-false-positive finds an unseen colliding email when filter has bits set', async (t) => {
+  const api = await start(t);
+  const empty = await api.post('/entries/find-false-positive', {});
+  assert.equal(empty.status, 200);
+  assert.equal(empty.body.found, false);
+
+  await api.post('/entries/seed', { count: 120 });
+  const fp = await api.post('/entries/find-false-positive', {});
+  assert.equal(fp.status, 200);
+  assert.equal(fp.body.found, true);
+  assert.ok(fp.body.email);
+
+  const check = await api.post('/entries/check', { email: fp.body.email });
+  assert.equal(check.body.wasFalsePositive, true);
+  assert.equal(check.body.isDuplicate, false);
+});

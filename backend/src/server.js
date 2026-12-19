@@ -1,5 +1,6 @@
 import { MongoClient } from 'mongodb';
 import { createApp } from './app.js';
+import { MemoryEmailRepository } from './repositories/memoryEmailRepository.js';
 import { MongoEmailRepository } from './repositories/mongoEmailRepository.js';
 import { DatasetService } from './services/datasetService.js';
 
@@ -9,16 +10,22 @@ try {
   if (error.code !== 'ENOENT') throw error; // no .env: use real environment variables
 }
 
-const { MONGODB_URI, PORT = 3000, BLOOM_BITS = 10, BLOOM_FPR = 0.25 } = process.env;
-if (!MONGODB_URI) {
-  console.error('MONGODB_URI is not set. Copy .env.example to .env and fill it in.');
-  process.exit(1);
-}
+const { MONGODB_URI, PORT = 3000, BLOOM_BITS = 100, BLOOM_FPR = 0.01 } = process.env;
 
-const client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+let client = null;
+let repository;
+
 try {
-  await client.connect();
-  const service = new DatasetService(new MongoEmailRepository(client.db()), {
+  if (MONGODB_URI) {
+    client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+    await client.connect();
+    repository = new MongoEmailRepository(client.db());
+  } else {
+    console.warn('MONGODB_URI is not set; using in-memory repository for demo mode.');
+    repository = new MemoryEmailRepository();
+  }
+
+  const service = new DatasetService(repository, {
     startBits: Number(BLOOM_BITS),
     falsePositiveRate: Number(BLOOM_FPR),
   });
@@ -33,6 +40,6 @@ try {
 } catch (error) {
   console.error('Startup failed:', error.name, error.code ?? '');
   console.error('Check the connection string, database password and Atlas IP access list.');
-  await client.close();
+  await client?.close();
   process.exit(1);
 }

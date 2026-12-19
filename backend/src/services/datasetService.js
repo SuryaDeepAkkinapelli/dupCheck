@@ -19,10 +19,11 @@ function parseEmail(value) {
  */
 export class DatasetService {
   // Counters cover the time since the server started.
-  #counters = { checks: 0, added: 0, confirmedDuplicates: 0, falsePositives: 0 };
+  #counters = { checks: 0, added: 0, confirmedDuplicates: 0, falsePositives: 0, dbLookupsSkipped: 0 };
 
   #size = 0; // emails stored, tracked so we need not count on every add
   #resizes = 0; // since server start
+  #resizeHistory = [];
   #generation = 0; // changes on reset
   #next = null; // bigger filter while it is being filled
   #resizing = null;
@@ -91,10 +92,17 @@ export class DatasetService {
 
   async #resize() {
     const generation = this.#generation;
-    const filter = await this.#build(this.#likelyBits(this.filter.bitSize * 2));
+    const fromBits = this.filter.bitSize;
+    const filter = await this.#build(this.#likelyBits(fromBits * 2));
     if (generation !== this.#generation) return; // reset while building
     this.filter = filter;
     this.#resizes += 1;
+    this.#resizeHistory.push({
+      fromBits,
+      toBits: filter.bitSize,
+      recordsAtResize: this.#size,
+      timestamp: new Date().toISOString(),
+    });
   }
 
   async check(value) {
@@ -102,6 +110,7 @@ export class DatasetService {
     this.#counters.checks += 1;
 
     if (!this.filter.mightContain(email)) {
+      this.#counters.dbLookupsSkipped += 1;
       return {
         bloomResult: 'definitely_not_present',
         exactResult: 'not_checked',
@@ -145,6 +154,7 @@ export class DatasetService {
   async add(value) {
     const email = parseEmail(value);
     const possible = this.filter.mightContain(email);
+    if (!possible) this.#counters.dbLookupsSkipped += 1;
     if (possible && (await this.repository.has(email))) return this.#duplicate();
     // The unique index still catches a simultaneous insert of the same email.
     if (!(await this.repository.insert(email))) return this.#duplicate();
@@ -178,6 +188,7 @@ export class DatasetService {
     for (let i = 0; i < emails.length; i += CHUNK) {
       const chunk = emails.slice(i, i + CHUNK);
       const possible = chunk.filter((email) => this.filter.mightContain(email));
+      this.#counters.dbLookupsSkipped += chunk.length - possible.length;
       const existing = possible.length ? await this.repository.findExisting(possible) : new Set();
       const fresh = chunk.filter((email) => !existing.has(email));
       const inserted = await this.repository.insertMany(fresh);
@@ -203,6 +214,7 @@ export class DatasetService {
       // Send the bits only while the array is small enough to draw.
       bits: this.filter.bitSize <= 1600 ? this.#bitString() : null,
       resizesSinceServerStart: this.#resizes,
+      resizeHistory: [...this.#resizeHistory],
       sinceServerStart: { ...this.#counters },
     };
   }
@@ -212,11 +224,35 @@ export class DatasetService {
     return Array.from({ length: bitSize }, (_, i) => (bytes[i >> 3] >> (i % 8)) & 1).join('');
   }
 
+  /** Probes synthetic emails in memory to find a live false positive. */
+  async findFalsePositive(maxAttempts = 5000) {
+    if (this.filter.setBits === 0) return { found: false, email: null, attempts: 0 };
+    const nonce = Date.now().toString(36);
+    for (let i = 0; i < maxAttempts; i++) {
+      const candidate = `fp-probe-${nonce}-${i}@demo.test`;
+      if (this.filter.mightContain(candidate) && !(await this.repository.has(candidate))) {
+        return { found: true, email: candidate, attempts: i + 1 };
+      }
+    }
+    return { found: false, email: null, attempts: maxAttempts };
+  }
+
+  /** Inserts a batch of synthetic demo emails to demonstrate live scaling. */
+  async seedDemo(count = 100) {
+    if (!Number.isInteger(count) || count < 1 || count > 1000) {
+      throw new HttpError(400, 'count must be a whole number from 1 to 1000');
+    }
+    const batch = Date.now().toString(36);
+    const emails = Array.from({ length: count }, (_, i) => `demo-${batch}-${i + 1}@example.test`);
+    return this.addMany(emails);
+  }
+
   async reset() {
     await this.repository.clear();
     this.#generation += 1;
     this.#size = 0;
     this.#resizes = 0;
+    this.#resizeHistory = [];
     this.filter = BloomFilter.withBits(this.startBits, this.falsePositiveRate);
     for (const key of Object.keys(this.#counters)) this.#counters[key] = 0;
   }

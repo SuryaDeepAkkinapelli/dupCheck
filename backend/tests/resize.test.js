@@ -56,8 +56,15 @@ test('emails added while resizing are not lost', async () => {
 test('reset returns to 100 bits, all zero', async () => {
   const service = await create();
   await service.addMany(many(500));
+  const beforeReset = await service.stats();
+  assert.ok(beforeReset.resizeHistory.length > 0);
+  assert.equal(beforeReset.resizeHistory[0].fromBits, 100);
+  assert.ok(beforeReset.sinceServerStart.dbLookupsSkipped > 0);
+
   await service.reset();
   const stats = await service.stats();
   assert.equal(stats.bloom.bitSize, 100);
   assert.equal(stats.bits, '0'.repeat(100));
+  assert.deepEqual(stats.resizeHistory, []);
+  assert.equal(stats.sinceServerStart.dbLookupsSkipped, 0);
 });

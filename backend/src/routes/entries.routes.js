@@ -29,5 +29,14 @@ export function entriesRouter(service) {
     res.json(await service.addMany(readEmailColumn(req.file.buffer)));
   });
 
+  router.post('/find-false-positive', async (_req, res) => {
+    res.json(await service.findFalsePositive());
+  });
+
+  router.post('/seed', async (req, res) => {
+    const count = req.body?.count ?? 100;
+    res.json(await service.seedDemo(count));
+  });
+
   return router;
 }
