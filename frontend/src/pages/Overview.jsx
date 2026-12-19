@@ -35,6 +35,21 @@ export default function Overview() {
     }
   }
 
+  async function seed() {
+    setBusy(true);
+    setNotice('');
+    setError('');
+    try {
+      const summary = await api.seedDemo(100);
+      setNotice(`Seeded ${summary.added} demo emails in ${summary.durationMs} ms.`);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (error) {
     return (
       <>
@@ -69,6 +84,7 @@ export default function Overview() {
       <dl className="stats">
         {[
           ['Subscribers', recordCount],
+          ['DB lookups saved', sinceServerStart.dbLookupsSkipped],
           ['Times resized', stats.resizesSinceServerStart],
           ['Duplicates found', sinceServerStart.confirmedDuplicates],
           ['False positives caught', sinceServerStart.falsePositives],
@@ -76,24 +92,44 @@ export default function Overview() {
           <div key={label}><dt>{label}</dt><dd>{number(value)}</dd></div>
         ))}
       </dl>
-      <p className="muted">Resizes, duplicates and false positives are counted since the server started.</p>
+      <p className="muted">Resizes, skipped lookups, duplicates and false positives are counted since the server started.</p>
 
-      {recordCount > 0 && (
+      {stats.resizeHistory?.length > 0 && (
         <section className="panel">
-          <h2>Reset dataset</h2>
-          {confirming ? (
-            <>
-              <p>Delete all {number(recordCount)} emails from the database? This cannot be undone.</p>
-              <div className="row">
-                <button className="danger" onClick={reset} disabled={busy}>{busy ? 'Deleting…' : 'Delete all emails'}</button>
-                <button className="secondary" onClick={() => setConfirming(false)} disabled={busy}>Cancel</button>
-              </div>
-            </>
-          ) : (
-            <button className="secondary" onClick={() => setConfirming(true)}>Reset dataset…</button>
-          )}
+          <h2>Auto-resize timeline</h2>
+          <table>
+            <thead><tr><th>Resize</th><th>Records</th><th>Time</th></tr></thead>
+            <tbody>
+              {stats.resizeHistory.map((item, i) => (
+                <tr key={i}>
+                  <td>{number(item.fromBits)} → {number(item.toBits)} bits</td>
+                  <td>{number(item.recordsAtResize)}</td>
+                  <td>{new Date(item.timestamp).toLocaleTimeString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
+
+      <section className="panel">
+        <h2>Demo controls</h2>
+        <div className="row">
+          <button onClick={seed} disabled={busy}>{busy ? 'Seeding…' : 'Seed 100 demo emails'}</button>
+          {recordCount > 0 && !confirming && (
+            <button className="secondary" onClick={() => setConfirming(true)} disabled={busy}>Reset dataset…</button>
+          )}
+        </div>
+        {confirming && (
+          <div style={{ marginTop: 14 }}>
+            <p>Delete all {number(recordCount)} emails from the database? This cannot be undone.</p>
+            <div className="row">
+              <button className="danger" onClick={reset} disabled={busy}>{busy ? 'Deleting…' : 'Delete all emails'}</button>
+              <button className="secondary" onClick={() => setConfirming(false)} disabled={busy}>Cancel</button>
+            </div>
+          </div>
+        )}
+      </section>
     </>
   );
 }
