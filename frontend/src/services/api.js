@@ -29,6 +29,7 @@ export const api = {
   reset: () => post('/reset', { confirm: true }),
   findFalsePositive: () => post('/entries/find-false-positive', {}),
   seedDemo: (count = 100) => post('/entries/seed', { count }),
+  benchmarkDefault: () => request('/benchmark/default'),
   benchmark: (config) => post('/benchmark/run', config),
   benchmarkSweep: (config) => post('/benchmark/sweep', config),
   benchmarkScale: (config) => post('/benchmark/scale', config),

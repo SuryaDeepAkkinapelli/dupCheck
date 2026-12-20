@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart,
   Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -25,6 +25,12 @@ export default function Benchmark() {
   const [scale, setScale] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api.benchmarkDefault().then((data) => { if (active) setReport(data); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const clearResults = () => { setReport(null); setSweep(null); setScale(null); setError(''); };
 

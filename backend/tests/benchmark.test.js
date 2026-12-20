@@ -33,6 +33,7 @@ test('report has consistent results and repeats the same false-positive count', 
 test('sweep benchmark compares multiple target false-positive rates', () => {
   const sweep = runSweepBenchmark({ datasetSize: 2000, unseenLookups: 2000 });
   assert.equal(sweep.results.length, 4);
+  assert.equal(sweep.results[0].trials, 3);
   assert.deepEqual(sweep.config.rates, [0.1, 0.05, 0.01, 0.001]);
   // Lower target FPR requires more bits and bytes.
   assert.ok(sweep.results[0].bloom.bitSize < sweep.results[2].bloom.bitSize);

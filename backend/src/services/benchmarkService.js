@@ -4,6 +4,18 @@ import { HttpError } from '../errors.js';
 
 const WARMUP_TRIALS = 2;
 export const TRIALS = 5;
+const SWEEP_WARMUP = 1;
+const SWEEP_TRIALS = 3;
+const MAX_CACHE = 50;
+const cache = new Map();
+
+function cached(key, compute) {
+  if (cache.has(key)) return cache.get(key);
+  const value = compute();
+  if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+  cache.set(key, value);
+  return value;
+}
 
 export const insertedEmail = (i) => `user${String(i).padStart(6, '0')}@example.test`;
 export const unseenEmail = (i) => `unseen${String(i).padStart(6, '0')}@other.test`;
@@ -63,38 +75,41 @@ export const median = (numbers) => {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
 
-export function runBenchmark(input) {
+export function runBenchmark(input, { warmup = WARMUP_TRIALS, trials: trialCount = TRIALS } = {}) {
   const config = parseConfig(input);
-  const inserted = Array.from({ length: config.datasetSize }, (_, i) => insertedEmail(i + 1));
-  const unseen = Array.from({ length: config.unseenLookups }, (_, i) => unseenEmail(i + 1));
+  const key = JSON.stringify({ mode: 'run', ...config, warmup, trialCount });
+  return cached(key, () => {
+    const inserted = Array.from({ length: config.datasetSize }, (_, i) => insertedEmail(i + 1));
+    const unseen = Array.from({ length: config.unseenLookups }, (_, i) => unseenEmail(i + 1));
 
-  for (let i = 0; i < WARMUP_TRIALS; i++) runTrial(inserted, unseen, config.falsePositiveRate);
-  const trials = Array.from({ length: TRIALS }, () => runTrial(inserted, unseen, config.falsePositiveRate));
+    for (let i = 0; i < warmup; i++) runTrial(inserted, unseen, config.falsePositiveRate);
+    const trials = Array.from({ length: trialCount }, () => runTrial(inserted, unseen, config.falsePositiveRate));
 
-  const timingsMs = Object.fromEntries(
-    Object.keys(trials[0].result).map((name) => [name, median(trials.map((t) => t.result[name].ms))]),
-  );
-  // Same data and same hashes in every trial, so this count never varies.
-  const falsePositives = trials[0].result.bloomLookupUnseen.hits;
-  const { bitSize, hashCount, byteCount, setBits } = trials[0].stats;
-  const payloadBytes = inserted.reduce((sum, v) => sum + Buffer.byteLength(v, 'utf8'), 0);
+    const timingsMs = Object.fromEntries(
+      Object.keys(trials[0].result).map((name) => [name, median(trials.map((t) => t.result[name].ms))]),
+    );
+    // Same data and same hashes in every trial, so this count never varies.
+    const falsePositives = trials[0].result.bloomLookupUnseen.hits;
+    const { bitSize, hashCount, byteCount, setBits } = trials[0].stats;
+    const payloadBytes = inserted.reduce((sum, v) => sum + Buffer.byteLength(v, 'utf8'), 0);
 
-  return {
-    config,
-    trials: TRIALS,
-    warmupTrials: WARMUP_TRIALS,
-    summaryStatistic: 'median',
-    bloom: { bitSize, hashCount, byteCount, setBits },
-    timingsMs,
-    falsePositives,
-    observedFalsePositiveRate: falsePositives / config.unseenLookups,
-    memory: {
-      bloomBytes: byteCount,
-      exactPayloadBytes: payloadBytes,
-      bloomSmallerThanPayloadByPercent: (1 - byteCount / payloadBytes) * 100,
-      note: 'Payload is the UTF-8 bytes of the strings only. A real Set uses more, and a Bloom Filter cannot return the values.',
-    },
-  };
+    return {
+      config,
+      trials: trialCount,
+      warmupTrials: warmup,
+      summaryStatistic: 'median',
+      bloom: { bitSize, hashCount, byteCount, setBits },
+      timingsMs,
+      falsePositives,
+      observedFalsePositiveRate: falsePositives / config.unseenLookups,
+      memory: {
+        bloomBytes: byteCount,
+        exactPayloadBytes: payloadBytes,
+        bloomSmallerThanPayloadByPercent: (1 - byteCount / payloadBytes) * 100,
+        note: 'Payload is the UTF-8 bytes of the strings only. A real Set uses more, and a Bloom Filter cannot return the values.',
+      },
+    };
+  });
 }
 
 const DEFAULT_SWEEP_RATES = [0.1, 0.05, 0.01, 0.001];
@@ -106,11 +121,13 @@ export function runSweepBenchmark(input = {}) {
   if (!Array.isArray(rates) || rates.length === 0 || rates.length > 5) {
     throw new HttpError(400, 'rates must be an array of 1 to 5 false-positive rates');
   }
-  const results = rates.map((falsePositiveRate) => runBenchmark({ datasetSize, unseenLookups, falsePositiveRate }));
-  return {
+  const key = JSON.stringify({ mode: 'sweep', datasetSize, unseenLookups, rates });
+  return cached(key, () => ({
     config: { datasetSize, unseenLookups, rates },
-    results,
-  };
+    results: rates.map((falsePositiveRate) =>
+      runBenchmark({ datasetSize, unseenLookups, falsePositiveRate }, { warmup: SWEEP_WARMUP, trials: SWEEP_TRIALS }),
+    ),
+  }));
 }
 
 export function runScaleSweep(input = {}) {
@@ -119,9 +136,11 @@ export function runScaleSweep(input = {}) {
   if (!Array.isArray(sizes) || sizes.length === 0 || sizes.length > 5) {
     throw new HttpError(400, 'sizes must be an array of 1 to 5 dataset sizes');
   }
-  const results = sizes.map((datasetSize) => runBenchmark({ datasetSize, unseenLookups, falsePositiveRate }));
-  return {
+  const key = JSON.stringify({ mode: 'scale', sizes, unseenLookups, falsePositiveRate });
+  return cached(key, () => ({
     config: { sizes, unseenLookups, falsePositiveRate },
-    results,
-  };
+    results: sizes.map((datasetSize) =>
+      runBenchmark({ datasetSize, unseenLookups, falsePositiveRate }, { warmup: SWEEP_WARMUP, trials: SWEEP_TRIALS }),
+    ),
+  }));
 }
