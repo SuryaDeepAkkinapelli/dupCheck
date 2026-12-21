@@ -27,6 +27,7 @@
    - Uses a `#next` shadow filter and `#generation` guard so concurrent writes during a rebuild are never lost, and records every growth event in an **Auto-resize timeline**.
 4. **Interactive Bit-Array X-Ray (`How it works`)**
    - Type any email (or deep-link straight from a signup) to inspect its SHA-256 double-hash values (`h1`, `h2`), its $k$ bit positions, and the live bit array grid.
+   - Automatically switches to **Paginated** (`1,000` bits/page with quick-jump pills for highlighted bits) and **Sampled** (`400`-bucket density overview) views when the filter grows beyond `1,600` bits (up to `65,536` bits).
 5. **V8-Rigorous Live Benchmark Suite**
    - **Single Run:** Compares `Set` vs. `Bloom Filter` across **Time (ms)**, **Storage (KB)**, and **Accuracy & Bit Saturation (Donut charts)**.
    - **FPR Trade-Off Sweep (`10% → 0.1%`):** Visualizes how tightening the target FPR increases memory and hash count $k$.
