@@ -65,6 +65,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .bits.dense { grid-template-columns: repeat(auto-fill, minmax(11px, 1fr)); gap: 2px; }
 .bits.dense li { font-size: 0; border-radius: 2px; }
 .bits.dense li.mine { background: var(--amber); }
+.bits-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; }
+.bits-mode, .bits-nav, .bits-jumps { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.bits-toolbar button { padding: 5px 11px; font-size: .82rem; background: #252c50; border: 1px solid #394270; color: #c4c9e0; border-radius: 6px; }
+.bits-toolbar button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bits-range, .bits-jumps { font-size: .85rem; color: #b4bad6; }
+.bits-jumps button.active { background: var(--amber); border-color: var(--amber); color: var(--ink); }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 16px 0 0; color: #b4bad6; font-size: .9rem; }
 .legend span { display: flex; align-items: center; gap: 8px; }
 .key { width: 14px; height: 14px; border-radius: 4px; background: #252c50; border: 1px solid #555d85; }

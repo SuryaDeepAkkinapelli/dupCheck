@@ -5,6 +5,7 @@ import { normalizeEmail } from '../utils/normalize.js';
 import { isValidEmail } from '../utils/validation.js';
 
 const CHUNK = 1000; // emails per database round trip during bulk import
+const MAX_VISIBLE_BITS = 65536; // safety cap for sending full bit strings to the UI
 
 function parseEmail(value) {
   if (typeof value !== 'string') throw new HttpError(400, 'Field "email" is required');
@@ -147,7 +148,7 @@ export class DatasetService {
       positions,
       possiblyPresent: positions.every((p) => p.set),
       stored,
-      bits: bitSize <= 1600 ? this.#bitString() : null,
+      bits: bitSize <= MAX_VISIBLE_BITS ? this.#bitString() : null,
     };
   }
 
@@ -211,8 +212,8 @@ export class DatasetService {
     return {
       recordCount: await this.repository.count(),
       bloom: this.filter.getStats(),
-      // Send the bits only while the array is small enough to draw.
-      bits: this.filter.bitSize <= 1600 ? this.#bitString() : null,
+      // Send the bits only while the array is small enough to serialize cleanly.
+      bits: this.filter.bitSize <= MAX_VISIBLE_BITS ? this.#bitString() : null,
       resizesSinceServerStart: this.#resizes,
       resizeHistory: [...this.#resizeHistory],
       sinceServerStart: { ...this.#counters },
